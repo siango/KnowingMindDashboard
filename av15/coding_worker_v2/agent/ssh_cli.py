@@ -120,6 +120,10 @@ def main(argv=None):
     p = sub.add_parser('graph')
     p.add_argument('--config', required=True); p.add_argument('--circuit-id')
     p.add_argument('--output')
+    p = sub.add_parser('source-context')
+    p.add_argument('--config', required=True)
+    from .central_registry_context import add_arguments
+    add_arguments(p)
     p = sub.add_parser('worker')
     p.add_argument('--config')
     p.add_argument('arguments', nargs=argparse.REMAINDER)
@@ -165,6 +169,10 @@ def main(argv=None):
                        catalog=args.catalog, pg_service=args.pg_service)
                       if args.action == 'backup' else restore_backup(args.archive, args.destination))
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        elif args.action == 'source-context':
+            from .central_registry_context import read_context
+            print(json.dumps(read_context(args.config, args, consumer='KMCW-V3'),
+                             ensure_ascii=False, indent=2))
         elif args.action == 'worker':
             return worker_main(args.arguments, config=args.config)
         else:
