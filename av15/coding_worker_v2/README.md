@@ -236,3 +236,12 @@ The AV15 filesystem QueueStore/receipts remain execution checkpoints, not
 authoritative cloud mission status. A1 source/runtime reconciliation, A2
 independent signer, A3 same-task cloud lease/receipt, A4 existing QC/security,
 and A5 source handoff remain separate, unfinished acceptance gates.
+
+## Central GitHub source lookup — 2026-12-01
+Before a new plan or a cross-session continuation, resolve the exact registered project ID from [Central Registry PR 530](https://github.com/siango/kebunate/pull/530). Read its current head, not an old pinned snapshot. Use the reviewed local `siango/kebunate/scripts/project_registry_resolver_v1.py` with existing GitHub authorization:
+
+```bash
+python3 /path/to/approved/kebunate/scripts/project_registry_resolver_v1.py --consumer KMCW-V3 --project KMCW-V3
+```
+
+For work on another project, substitute its exact registered ID. Keep the emitted index SHA/source SHA/evidence reference with the existing plan/receipt; do not treat it as QC, admission, runtime state or execution approval. Read the owning project checkpoint and actual current runtime separately. Missing/ambiguous lookup blocks new source mutations, not ongoing already-approved recovery. No new queue, credential, D1 dependency, MCP grant or automatic download/execution. This is a source/operator adoption step; installed planner enforcement and independent runtime readback remain pending.
