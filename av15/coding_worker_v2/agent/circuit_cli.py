@@ -82,6 +82,8 @@ def main(argv=None):
     sub.add_parser('catalog')
     sub.add_parser('local-check')
     sub.add_parser('route-audit')
+    from .central_registry_context import add_arguments
+    add_arguments(sub.add_parser('source-context'))
     plan = sub.add_parser('plan')
     plan.add_argument('--command', required=True)
     plan.add_argument('--request-id', required=True)
@@ -92,6 +94,11 @@ def main(argv=None):
     serve.add_argument('--admin-runtime-context', action='store_true')
     args = parser.parse_args(argv)
     try:
+        if args.action == 'source-context':
+            from .central_registry_context import read_context
+            print(json.dumps(read_context(args.config, args, consumer='KMCP-V5'),
+                             ensure_ascii=False, indent=2))
+            return 0
         ctx, registry = load_runtime(args.config)
         if args.action == 'serve':
             from .mcp_server import serve
