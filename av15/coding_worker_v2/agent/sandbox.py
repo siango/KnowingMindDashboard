@@ -21,6 +21,20 @@ SECRET_KEY_RE = re.compile(r"(?i)(secret|api[_-]?key|token|passwd|private[_-]?ke
 SCHEMA = "KM_SANDBOX_REPORT_V1"
 
 
+def _resolve_in_workspace(path: Path) -> Path:
+    """Resolve like Path.resolve(), but never hide a symlink loop.
+
+    Python 3.13 stopped raising for loops in non-strict resolve(), which let
+    an unresolvable path be treated as confined and auto-approved. Strict
+    resolution raises ELOOP as OSError; a path that simply does not exist yet
+    (FileNotFoundError) keeps the non-strict result, as on 3.11/3.12.
+    """
+    try:
+        return path.resolve(strict=True)
+    except FileNotFoundError:
+        return path.resolve()
+
+
 def policy_decision(action: str, task_id: str, workspace: str, *,
                     paths=(), approved_paths=(), isolated=False,
                     command="", actor="KMCW_EXECUTOR") -> dict:
@@ -29,7 +43,7 @@ def policy_decision(action: str, task_id: str, workspace: str, *,
     root = Path(workspace).resolve()
     resolution_error = False
     try:
-        resolved_paths = [(root / rel).resolve() for rel in paths]
+        resolved_paths = [_resolve_in_workspace(root / rel) for rel in paths]
     except (OSError, RuntimeError):
         resolved_paths, resolution_error = [], True
     canonical = [str(path.relative_to(root)) for path in resolved_paths
