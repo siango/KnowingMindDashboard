@@ -323,11 +323,26 @@ def serve(ctx, source=None, sink=None, *, context_provider=None):
                 elif method == "ping":
                     response["result"] = {}
                 elif method == "tools/list":
-                    schemas = _schemas(registry, ctx)
-                    catalog = _catalog(registry, ctx, schemas)
+                    mode = ctx.get('tool_discovery', 'all')
+                    list_ctx = ctx
+                    if mode == 'callable':
+                        # Judge callability with the same per-call context a
+                        # tools/call would bind; any failure lists nothing.
+                        try:
+                            from .capabilities import bind_runtime_context
+                            list_ctx = bind_runtime_context(ctx, context_provider)
+                        except (ToolError, ValueError, OSError):
+                            list_ctx = None
+                    schemas = _schemas(registry, list_ctx or ctx)
+                    catalog = _catalog(registry, list_ctx or ctx, schemas)
                     by_name = {row['name']: row for row in catalog['tools']}
                     for item in schemas:
                         item['_meta']['kmcw/capability'] = by_name[item['name']]
+                    if mode == 'callable':
+                        schemas = [item for item in schemas
+                                   if list_ctx is not None and by_name[item['name']]['callable']]
+                    catalog['discovery_mode'] = mode
+                    catalog['listed_count'] = len(schemas)
                     response["result"] = {"tools": schemas, "_meta": {
                         "kmcw/capabilities": catalog}}
                 elif method == "tools/call":

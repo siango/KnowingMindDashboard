@@ -19,7 +19,7 @@ def load_runtime(path):
     config = json.loads(path.read_text('utf-8'))
     required = {'schema', 'node_id', 'account_id', 'mission_id', 'task_id', 'workspace', 'runtime_base'}
     if (not isinstance(config, dict) or not required.issubset(config)
-            or set(config) - required - {'kmco_catalog', 'pilot_config', 'poll_tools', 'cloudflare', 'postgres_service'}
+            or set(config) - required - {'kmco_catalog', 'pilot_config', 'poll_tools', 'cloudflare', 'postgres_service', 'tool_discovery'}
             or config['schema'] != 'KMCP_RUNTIME_V1'
             or any(not isinstance(config[k], str) or not config[k].strip() for k in required)):
         raise ToolError('KMCP_CONFIG_INVALID')
@@ -55,6 +55,12 @@ def load_runtime(path):
     if not isinstance(poll, list) or any(p != 'pilot_reconcile' for p in poll):
         raise ToolError('KMCP_POLL_POLICY_INVALID')
     context['kmcp_poll_tools'] = tuple(poll)
+    # 'all' keeps the historical tools/list; 'callable' advertises only tools
+    # the current context may call. Discovery never grants call access.
+    discovery = config.get('tool_discovery', 'all')
+    if discovery not in ('all', 'callable'):
+        raise ToolError('KMCP_TOOL_DISCOVERY_INVALID')
+    context['tool_discovery'] = discovery
     cloudflare = None
     if 'cloudflare' in config:
         from .native_cloudflare import native_client
